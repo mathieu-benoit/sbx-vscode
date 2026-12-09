@@ -1,0 +1,163 @@
+# vscode
+
+> **Experimental.** This kit depends on `--display`, which is an experimental
+> sbx feature gated behind a feature flag. See [Prerequisites](#prerequisites).
+
+A mixin that installs [Visual Studio Code](https://code.visualstudio.com/) and
+launches it as a native window on the host desktop. The editor opens the
+sandbox workspace on startup, so files you create or edit through the agent are
+immediately visible in VS Code, and edits you make in the editor are immediately
+visible to the agent.
+
+> **Alternative:** if you want browser-accessible VS Code without the `--display`
+> flag, use the
+> [`code-server`](https://github.com/docker/sbx-kits-contrib/tree/v3/code-server)
+> kit instead.
+
+Ported from the
+[`vscode`](https://github.com/docker/sbx-kits-contrib/tree/v3/vscode) kit of
+`docker/sbx-kits-contrib`, with the install moved from a lifecycle hook into the
+kit image (see [What is in the image](#what-is-in-the-image)).
+
+## Prerequisites
+
+This is a **v3 kit**. Use an `sbx` build that supports v3 kits and the
+experimental `--display` option. Compose it with a v3 agent kit, such as the
+published `claude` or `shell` kit. A v1/v2 kit cannot be mixed with a v3 kit.
+
+VS Code renders to the host compositor via `--display`, which requires enabling
+a feature flag:
+
+```console
+$ sbx settings set platform.allowExperimentalFeatures true
+$ sbx settings set feature.sandbox-display true
+```
+
+## Usage
+
+The kit is published, for `linux/amd64` and `linux/arm64`, as
+`ghcr.io/mathieu-benoit/sbx-vscode:latest`:
+
+```console
+$ sbx run claude \
+    --kit ghcr.io/mathieu-benoit/sbx-vscode:latest \
+    --display ~/my-project
+```
+
+`sbx` only runs kits from allowed sources (`kit.allowedSources`). If it refuses
+`ghcr.io/mathieu-benoit/`, it prints the `sbx settings set kit.allowedSources`
+command that adds the publisher; run that, keeping your existing entries.
+
+From a checkout of this repository:
+
+```console
+$ sbx run claude --display --kit ./kits/vscode ~/my-project
+```
+
+To load it directly from Git, replace `<commit-sha>` with the full 40-character
+SHA of a commit containing this kit. The source repository must be allowed by
+your `kit.allowedSources` policy.
+
+```console
+$ sbx run claude --display \
+    --kit "git+https://github.com/mathieu-benoit/sbx-vscode.git#ref=<commit-sha>&dir=kits/vscode" \
+    ~/my-project
+```
+
+The VS Code window appears on your host desktop. The `claude` terminal session
+runs concurrently in the same sandbox — both share the workspace at the path
+you passed.
+
+You can use any agent that accepts `--kit`:
+
+```console
+$ sbx run shell --display --kit ghcr.io/mathieu-benoit/sbx-vscode:latest ~/my-project
+```
+
+## What is in the image
+
+VS Code and the Electron libraries it needs are installed when the kit image is
+built, not when a sandbox is created. [`vscode.dockerfile`](vscode.dockerfile)
+runs the install on the sandbox template the agent kits layer onto
+(`docker.io/sbx/shell`),
+downloads the release `.deb`, checks it against a pinned sha256 and installs it
+with apt so its dependencies are resolved. It then ships only the files the new
+packages own, plus the launcher, `/usr/local/bin/code`
+([`files/usr/local/bin/code`](files/usr/local/bin/code)). A new sandbox
+therefore starts with nothing to download or install, and the kit needs no
+install-phase network access. The Microsoft apt repository is not registered in
+the sandbox. At runtime the kit allows only the extension marketplace and its
+CDN hosts.
+
+To bump the version, edit `CODE_VERSION` and the two `CODE_SHA256_*` values in
+`vscode.dockerfile` together (and `provides` in `vscode.yaml`). The checksums
+are the `sha256hash` field of Microsoft's update API, for example
+`https://update.code.visualstudio.com/api/update/linux-deb-x64/stable/latest`
+(and `linux-deb-arm64`).
+
+## Build validation
+
+Validate the descriptor and build it with the v3 kit frontend:
+
+```console
+$ sbx kit validate ./kits/vscode
+```
+
+The `publish-kit` workflow builds the kit for `linux/amd64` and `linux/arm64` on
+every pull request that touches `kits/`, checks it with `kit-tck`, and publishes
+`:latest` when the change reaches `main`.
+
+To smoke-test the editor, launch the mixin with `--display` as shown above.
+Confirm the VS Code window opens on the host, then save a file in the editor
+and check that it appears in the shared sandbox workspace.
+
+## How the display surface works
+
+`--display` provisions a Wayland socket inside the microVM and connects it to
+the host compositor. VS Code is started with `--ozone-platform=wayland`, so its
+window is a first-class Wayland surface on the host — resize, focus, and
+clipboard work as expected.
+
+The startup command runs as root and immediately drops to uid 1000 via `setpriv`
+before exec'ing VS Code. This keeps the kit portable across base templates that
+use different usernames at uid 1000 (e.g. `agent` in the standard
+`docker/sandbox-templates`). The startup hook explicitly inherits
+`WORKSPACE_DIR` and `PATH` so the editor opens the mounted workspace.
+
+## Troubleshooting
+
+**VS Code window doesn't appear**
+
+Check that you passed `--display` to `sbx run`/`sbx create` and that
+`feature.sandbox-display` is enabled:
+
+```console
+$ sbx settings get feature.sandbox-display
+```
+
+Also check that your `sbx` build supports v3 kits and `--display`. Then run the
+launcher in a sandbox terminal to see its error, which is hidden when it runs as
+a background startup hook:
+
+```console
+$ code
+```
+
+**VS Code window was closed — how to reopen it**
+
+The launcher is on PATH inside the sandbox. Run it from any terminal session in
+the sandbox:
+
+```console
+$ code &
+```
+
+**Extension marketplace is unavailable**
+
+The kit allows `marketplace.visualstudio.com` and its CDN hosts. If you're
+seeing marketplace errors, check that your sandbox's network policy isn't
+overriding the allow-list with a more restrictive rule:
+
+```console
+$ sbx policy log <sandbox-name>
+```

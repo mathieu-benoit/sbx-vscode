@@ -1,0 +1,6 @@
+# Scripts and recipes that run on Linux must keep LF endings, whatever the
+# checkout's autocrlf setting is.
+kits/vscode/files/** text eol=lf
+*.dockerfile text eol=lf
+# The descriptor embeds multi-line shell content.
+*.yaml text eol=lf
