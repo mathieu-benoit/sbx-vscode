@@ -1,0 +1,73 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Visual Studio Code
+description: >-
+  Install VS Code and open the sandbox workspace in a window on the host.
+  Requires --display when creating the sandbox.
+sourceUrl: https://github.com/mathieu-benoit/sbx-vscode
+version: "1.0.0"
+
+# The editor ships in the image (vscode.dockerfile); this is the release it pins.
+provides: ["vscode@1.150.0"]
+
+capabilities:
+  # Asks the runtime for a display session. Optional so that a runtime that
+  # only has the experimental `--display` flag still composes the kit; the
+  # launcher says what to do when the display socket is missing.
+  - type: com.docker.sandbox/display@1
+    optional: true
+
+  # Runtime only: the extension marketplace and its CDNs. The install happens
+  # at image build (vscode.dockerfile), which no network-policy phase governs,
+  # so there is no install allow list.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "marketplace.visualstudio.com"
+          - "*.vscode-cdn.net"
+          - "*.gallerycdn.vsassets.io"
+
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config: &agent-context
+      content: |
+        ## VS Code
+
+        VS Code is running inside this sandbox. Its window is visible on the
+        host desktop — it opened the sandbox workspace on startup, so any
+        file you create or edit in the terminal is immediately visible in the
+        editor, and vice versa.
+
+        If the user closes the VS Code window and wants to reopen it, run
+        `code &` from any terminal inside the sandbox.
+
+        If the VS Code window is not visible at all, check that `--display`
+        was passed at sandbox creation time and that the host compositor is
+        running. The process runs backgrounded; it does not produce a log
+        file by default.
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config: *agent-context
+
+  # VS Code, its libraries and the launcher ship in the image
+  # (vscode.dockerfile), so there is no install hook. Only what has to happen
+  # at every boot is declared here.
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      startup:
+        # Runs as root and drops to uid 1000 with setpriv before exec'ing VS
+        # Code, which keeps the kit portable across base templates that use
+        # different usernames at uid 1000.
+        - command:
+            - setpriv
+            - --reuid=1000
+            - --regid=1000
+            - --init-groups
+            - /usr/local/bin/code
+          user: "0"
+          background: true
+          env: [WORKSPACE_DIR, PATH]
+          description: Open the workspace in VS Code as uid 1000.

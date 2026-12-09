@@ -1,0 +1,32 @@
+#!/bin/sh
+# Opens VS Code on the host display with the sandbox workspace. Run it again
+# (`code &`) to reopen the window. The package's own `code` is /usr/bin/code;
+# this launcher shadows it from /usr/local/bin and starts the Electron binary
+# directly, with the flags a headless Wayland microVM needs.
+if [ ! -S /run/display/wayland-0 ]; then
+  echo "code: display socket not found at /run/display/wayland-0" >&2
+  echo "This sandbox was not created with --display." >&2
+  echo "" >&2
+  echo "To fix, enable the experimental display feature and recreate:" >&2
+  echo "  sbx settings set platform.allowExperimentalFeatures true" >&2
+  echo "  sbx settings set feature.sandbox-display true" >&2
+  echo "  sbx run claude --display --kit <this-kit> <workspace>" >&2
+  exit 1
+fi
+export WAYLAND_DISPLAY=/run/display/wayland-0
+HOME_DIR=$(getent passwd 1000 | cut -d: -f6)
+if [ -z "$HOME_DIR" ]; then
+  echo "code: no user at uid 1000" >&2
+  exit 1
+fi
+export HOME="$HOME_DIR"
+LAUNCH_DIR="$WORKSPACE_DIR"
+if [ -z "$LAUNCH_DIR" ]; then LAUNCH_DIR="$HOME_DIR"; fi
+exec dbus-run-session /usr/share/code/code \
+  --ozone-platform=wayland \
+  --disable-gpu \
+  --disable-gpu-compositing \
+  --no-sandbox \
+  --disable-dev-shm-usage \
+  --user-data-dir="$HOME_DIR/.vscode-user" \
+  "$LAUNCH_DIR"
