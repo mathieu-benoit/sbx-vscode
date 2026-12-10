@@ -172,10 +172,21 @@ $ code &
 
 **Extension marketplace is unavailable**
 
-The kit allows `marketplace.visualstudio.com` and its CDN hosts. If you're
-seeing marketplace errors, check that your sandbox's network policy isn't
-overriding the allow-list with a more restrictive rule:
+The kit allows `marketplace.visualstudio.com`, `*.vscode-cdn.net` and the
+per-publisher download hosts `*.gallery.vsassets.io` and
+`*.gallerycdn.vsassets.io`. If you're seeing marketplace errors, list what was
+blocked:
 
 ```console
 $ sbx policy log <sandbox-name>
 ```
+
+If the blocked hosts are ones the kit allows, an organizational policy is
+governing the sandbox's network. Under one, the rules a kit declares are listed
+but inactive (`sbx policy ls --include-inactive`), and only the organization's
+rules apply. Ask the organization's admin to add those four hosts to its
+policy.
+
+Telemetry and experimentation hosts (`mobile.events.data.microsoft.com`,
+`default.exp-tas.com`, `*.githubcopilot.com` telemetry, `redirector.gvt1.com`)
+are not allowed by the kit; blocked requests to them are expected and harmless.
