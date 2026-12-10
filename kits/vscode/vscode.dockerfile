@@ -26,13 +26,23 @@ FROM ${BASE_IMAGE} AS build
 ARG TARGETARCH
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Bump the version and both checksums together, and `provides` in vscode.yaml.
-# The checksums are the sha256 of the .deb that Microsoft's update API reports:
-#   https://update.code.visualstudio.com/api/update/linux-deb-x64/stable/latest
-#   https://update.code.visualstudio.com/api/update/linux-deb-arm64/stable/latest
-# (field "sha256hash"). To pin an older release, use
-# https://update.code.visualstudio.com/api/versions/<version>/linux-deb-<arch>/stable.
+# CODE_VERSION is the `version` kit arg of vscode.yaml (its `buildArg`), so
+# `--kit-arg version=<x.y.z>` builds another release. Its default must be the
+# same as the `default` of that arg.
+#
+# The checksums below pin the release named by CODE_SHA256_VERSION, which is the
+# default one: building that release is checked against a sha256 recorded here.
+# Bump CODE_VERSION, CODE_SHA256_VERSION and both checksums together, and the
+# default of the `version` arg in vscode.yaml. The checksums are the sha256 of
+# the .deb that Microsoft's update API reports (field "sha256hash"):
+#   https://update.code.visualstudio.com/api/versions/<version>/linux-deb-x64/stable
+#   https://update.code.visualstudio.com/api/versions/<version>/linux-deb-arm64/stable
+#
+# Any other release has no pinned checksum, so the build asks that same API for
+# it. That still catches a corrupted or truncated download, but it trusts
+# Microsoft's endpoint for the expected value rather than a recorded one.
 ARG CODE_VERSION=1.150.0
+ARG CODE_SHA256_VERSION=1.150.0
 ARG CODE_SHA256_AMD64=62f0f3444fd6da00b5cbb5112e35c32d974913be7d19aa9c3b42eafc20dd706e
 ARG CODE_SHA256_ARM64=1993b01db5776d0bdfa79244ff74debd0328fa37ce0f99260bc58532a74825a3
 
@@ -58,6 +68,16 @@ case "${TARGETARCH:-$(dpkg --print-architecture)}" in
   arm64) code_arch=arm64; code_sha256="$CODE_SHA256_ARM64" ;;
   *) echo "vscode: unsupported architecture" >&2; exit 1 ;;
 esac
+if [ "$CODE_VERSION" != "$CODE_SHA256_VERSION" ]; then
+  echo "vscode: $CODE_VERSION has no pinned checksum; reading it from the update API" >&2
+  code_sha256=$(curl -fsSL --retry 5 --retry-all-errors \
+    "https://update.code.visualstudio.com/api/versions/${CODE_VERSION}/linux-deb-${code_arch}/stable" \
+    | sed -n 's/.*"sha256hash":"\([0-9a-f]\{64\}\)".*/\1/p')
+  if [ -z "$code_sha256" ]; then
+    echo "vscode: no checksum for release $CODE_VERSION (${code_arch})" >&2
+    exit 1
+  fi
+fi
 tmp=$(mktemp -d)
 curl -fsSL --retry 5 --retry-all-errors -o "$tmp/code.deb" \
   "https://update.code.visualstudio.com/${CODE_VERSION}/linux-deb-${code_arch}/stable"
