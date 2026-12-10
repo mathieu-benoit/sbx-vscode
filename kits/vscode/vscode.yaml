@@ -28,6 +28,10 @@ capabilities:
         allow:
           - "marketplace.visualstudio.com"
           - "*.vscode-cdn.net"
+          # Extension downloads are served per publisher, from
+          # <publisher>.gallery.vsassets.io and <publisher>.gallerycdn.vsassets.io.
+          # `*` matches one label, which is the publisher.
+          - "*.gallery.vsassets.io"
           - "*.gallerycdn.vsassets.io"
 
   - type: com.docker.sandbox/agent-context@1
