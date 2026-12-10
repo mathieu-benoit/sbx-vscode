@@ -89,10 +89,28 @@ install-phase network access. The Microsoft apt repository is not registered in
 the sandbox. At runtime the kit allows only the extension marketplace and its
 CDN hosts.
 
-To bump the version, edit `CODE_VERSION` and the two `CODE_SHA256_*` values in
-`vscode.dockerfile` together (and `provides` in `vscode.yaml`). The checksums
-are the `sha256hash` field of Microsoft's update API, for example
-`https://update.code.visualstudio.com/api/update/linux-deb-x64/stable/latest`
+## Try another VS Code version
+
+The published kit installs one release, `1.150.0`, which `provides` in
+`vscode.yaml` states. To try another release locally, pass `CODE_VERSION` as a
+build arg when building the kit from source:
+
+```console
+$ docker buildx build -f kits/vscode/vscode.yaml --build-arg CODE_VERSION=1.149.0 kits/vscode
+```
+
+Such an image still states `vscode@1.150.0` in `provides`, so use it to test,
+not to publish.
+
+The default release is checked against a sha256 recorded in
+`vscode.dockerfile`. For any other release the build reads the expected sha256
+from Microsoft's update API, which catches a corrupted download but trusts
+Microsoft's endpoint for the expected value.
+
+To change the default, edit `CODE_VERSION`, `CODE_SHA256_VERSION` and both
+`CODE_SHA256_*` values in `vscode.dockerfile` together, and `provides` in
+`vscode.yaml`. The checksums are the `sha256hash` field of
+`https://update.code.visualstudio.com/api/versions/<version>/linux-deb-x64/stable`
 (and `linux-deb-arm64`).
 
 ## Build validation

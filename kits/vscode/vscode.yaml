@@ -9,6 +9,7 @@ sourceUrl: https://github.com/mathieu-benoit/sbx-vscode
 version: "1.0.0"
 
 # The editor ships in the image (vscode.dockerfile); this is the release it pins.
+# Keep it in step with CODE_VERSION there.
 provides: ["vscode@1.150.0"]
 
 capabilities:
