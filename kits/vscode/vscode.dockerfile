@@ -26,14 +26,14 @@ FROM ${BASE_IMAGE} AS build
 ARG TARGETARCH
 ARG DEBIAN_FRONTEND=noninteractive
 
-# CODE_VERSION is the `version` kit arg of vscode.yaml (its `buildArg`), so
-# `--kit-arg version=<x.y.z>` builds another release. Its default must be the
-# same as the `default` of that arg.
+# CODE_VERSION is a plain build arg (`--build-arg CODE_VERSION=<x.y.z>`), to try
+# another release. The published kit always uses the default below, and
+# `provides` in vscode.yaml states it.
 #
 # The checksums below pin the release named by CODE_SHA256_VERSION, which is the
 # default one: building that release is checked against a sha256 recorded here.
-# Bump CODE_VERSION, CODE_SHA256_VERSION and both checksums together, and the
-# default of the `version` arg in vscode.yaml. The checksums are the sha256 of
+# Bump CODE_VERSION, CODE_SHA256_VERSION and both checksums together, and
+# `provides` in vscode.yaml. The checksums are the sha256 of
 # the .deb that Microsoft's update API reports (field "sha256hash"):
 #   https://update.code.visualstudio.com/api/versions/<version>/linux-deb-x64/stable
 #   https://update.code.visualstudio.com/api/versions/<version>/linux-deb-arm64/stable

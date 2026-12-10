@@ -89,23 +89,18 @@ install-phase network access. The Microsoft apt repository is not registered in
 the sandbox. At runtime the kit allows only the extension marketplace and its
 CDN hosts.
 
-## Choose the VS Code version
+## Try another VS Code version
 
-The `version` kit arg selects the release to install. It is a build-time arg, so
-it applies when the kit is built from source, not when you run the published
-image (which carries the release it was built with, stated in its `provides`,
-`vscode@<version>`). The default is `1.150.0`.
-
-```console
-$ sbx run claude --display --kit ./kits/vscode --kit-arg version=1.149.0 ~/my-project
-```
-
-The value must be a full release (`major.minor.patch`). To build the image
-without `sbx`:
+The published kit installs one release, `1.150.0`, which `provides` in
+`vscode.yaml` states. To try another release locally, pass `CODE_VERSION` as a
+build arg when building the kit from source:
 
 ```console
-$ docker buildx build -f kits/vscode/vscode.yaml --build-arg version=1.149.0 kits/vscode
+$ docker buildx build -f kits/vscode/vscode.yaml --build-arg CODE_VERSION=1.149.0 kits/vscode
 ```
+
+Such an image still states `vscode@1.150.0` in `provides`, so use it to test,
+not to publish.
 
 The default release is checked against a sha256 recorded in
 `vscode.dockerfile`. For any other release the build reads the expected sha256
@@ -113,8 +108,8 @@ from Microsoft's update API, which catches a corrupted download but trusts
 Microsoft's endpoint for the expected value.
 
 To change the default, edit `CODE_VERSION`, `CODE_SHA256_VERSION` and both
-`CODE_SHA256_*` values in `vscode.dockerfile` together, and the `default` of the
-`version` arg in `vscode.yaml`. The checksums are the `sha256hash` field of
+`CODE_SHA256_*` values in `vscode.dockerfile` together, and `provides` in
+`vscode.yaml`. The checksums are the `sha256hash` field of
 `https://update.code.visualstudio.com/api/versions/<version>/linux-deb-x64/stable`
 (and `linux-deb-arm64`).
 

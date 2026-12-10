@@ -8,17 +8,9 @@ description: >-
 sourceUrl: https://github.com/mathieu-benoit/sbx-vscode
 version: "1.0.0"
 
-args:
-  # Resolved at build: handed to vscode.dockerfile as CODE_VERSION and expanded
-  # into the published descriptor, so a published image carries its release.
-  version:
-    default: "1.150.0"
-    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
-    description: VS Code release to install
-    buildArg: CODE_VERSION
-
-# The editor ships in the image (vscode.dockerfile); this is the release it holds.
-provides: ["vscode@${{ kit.args.version }}"]
+# The editor ships in the image (vscode.dockerfile); this is the release it pins.
+# Keep it in step with CODE_VERSION there.
+provides: ["vscode@1.150.0"]
 
 capabilities:
   # Asks the runtime for a display session. Optional so that a runtime that
