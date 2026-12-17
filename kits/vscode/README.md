@@ -170,6 +170,16 @@ the sandbox:
 $ code &
 ```
 
+**The Welcome / "Sign in to use GitHub Copilot" screen appears**
+
+On first launch the launcher writes default user settings to
+`~/.vscode-user/User/settings.json` (inside the sandbox) when that file does not
+exist: `chat.disableAIFeatures` hides the built-in Copilot UI and its sign-in
+prompt, and `workbench.startupEditor` skips the Welcome tab. The file is never
+overwritten afterwards. If a sandbox already has a `settings.json`, add those
+two settings to it, or delete the file and run `code &` again. To get Copilot
+back, set `chat.disableAIFeatures` to `false`.
+
 **Extension marketplace is unavailable**
 
 The kit allows `marketplace.visualstudio.com` and its CDN hosts. If you're
