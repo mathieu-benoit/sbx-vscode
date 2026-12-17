@@ -178,6 +178,12 @@ the sandbox:
 $ code &
 ```
 
+**The Welcome / "Sign in to use GitHub Copilot" screen appears**
+
+The launcher starts VS Code with `--skip-welcome`, which skips the first-run
+Welcome and sign-in onboarding. If you still see it, your sandbox is running an
+older copy of the kit: recreate it.
+
 **Extension marketplace is unavailable**
 
 The kit allows `marketplace.visualstudio.com` and its CDN hosts. If you're

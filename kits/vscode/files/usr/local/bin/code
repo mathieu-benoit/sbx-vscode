@@ -20,6 +20,7 @@ if [ -z "$HOME_DIR" ]; then
   exit 1
 fi
 export HOME="$HOME_DIR"
+
 LAUNCH_DIR="$WORKSPACE_DIR"
 if [ -z "$LAUNCH_DIR" ]; then LAUNCH_DIR="$HOME_DIR"; fi
 exec dbus-run-session /usr/share/code/code \
@@ -29,4 +30,5 @@ exec dbus-run-session /usr/share/code/code \
   --no-sandbox \
   --disable-dev-shm-usage \
   --user-data-dir="$HOME_DIR/.vscode-user" \
+  --skip-welcome \
   "$LAUNCH_DIR"
