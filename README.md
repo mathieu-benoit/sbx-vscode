@@ -20,6 +20,15 @@ project directory you want to mount in the sandbox:
 sbx run claude --kit ghcr.io/mathieu-benoit/sbx-vscode:latest --display .
 ```
 
+To install extensions, list them in the `extensions` kit arg. They are installed
+when the sandbox is created, and the sandbox can't install more afterwards (see
+the [kit README](kits/vscode/README.md#install-extensions)):
+
+```sh
+sbx run claude --kit ghcr.io/mathieu-benoit/sbx-vscode:latest \
+  --kit-arg extensions=ms-python.python,esbenp.prettier-vscode --display .
+```
+
 ## Repository layout
 
 | Kit | Kind | Published as |

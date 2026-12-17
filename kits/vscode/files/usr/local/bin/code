@@ -30,5 +30,6 @@ exec dbus-run-session /usr/share/code/code \
   --no-sandbox \
   --disable-dev-shm-usage \
   --user-data-dir="$HOME_DIR/.vscode-user" \
+  --extensions-dir=/usr/local/share/vscode-extensions \
   --skip-welcome \
   "$LAUNCH_DIR"
