@@ -172,13 +172,9 @@ $ code &
 
 **The Welcome / "Sign in to use GitHub Copilot" screen appears**
 
-On first launch the launcher writes default user settings to
-`~/.vscode-user/User/settings.json` (inside the sandbox) when that file does not
-exist: `workbench.startupEditor` is set to `none` and
-`workbench.welcomePage.walkthroughs.openOnInstall` to `false`, so the Welcome tab
-does not open. The file is never overwritten afterwards. If a sandbox already
-has a `settings.json`, add those two settings to it, or delete the file and run
-`code &` again.
+The launcher starts VS Code with `--skip-welcome`, which skips the first-run
+Welcome and sign-in onboarding. If you still see it, your sandbox is running an
+older copy of the kit: recreate it.
 
 **Extension marketplace is unavailable**
 

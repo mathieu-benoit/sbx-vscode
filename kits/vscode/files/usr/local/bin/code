@@ -21,19 +21,6 @@ if [ -z "$HOME_DIR" ]; then
 fi
 export HOME="$HOME_DIR"
 
-# First run only: seed default settings so a fresh window does not open on the
-# Welcome tab. Nothing is overwritten once the file exists, so edit it freely.
-USER_DIR="$HOME_DIR/.vscode-user/User"
-if [ ! -e "$USER_DIR/settings.json" ]; then
-  mkdir -p "$USER_DIR"
-  cat > "$USER_DIR/settings.json" <<'JSON'
-{
-  "workbench.startupEditor": "none",
-  "workbench.welcomePage.walkthroughs.openOnInstall": false
-}
-JSON
-fi
-
 LAUNCH_DIR="$WORKSPACE_DIR"
 if [ -z "$LAUNCH_DIR" ]; then LAUNCH_DIR="$HOME_DIR"; fi
 exec dbus-run-session /usr/share/code/code \
@@ -43,4 +30,5 @@ exec dbus-run-session /usr/share/code/code \
   --no-sandbox \
   --disable-dev-shm-usage \
   --user-data-dir="$HOME_DIR/.vscode-user" \
+  --skip-welcome \
   "$LAUNCH_DIR"
