@@ -103,6 +103,11 @@ capabilities:
               [ -n "$list" ] || exit 0
               tmp=$(mktemp -d)
               trap 'rm -rf "$tmp"' EXIT
+              # The hook runs as root with the agent's HOME, and VS Code's CLI
+              # writes caches there (~/.cache/Microsoft). A root-owned ~/.cache
+              # stops the agent from creating its own (the Copilot CLI fails with
+              # EACCES on ~/.cache/copilot), so give the hook a throwaway home.
+              export HOME="$tmp" XDG_CACHE_HOME="$tmp/.cache" XDG_CONFIG_HOME="$tmp/.config"
               code() {
                 /usr/share/code/bin/code --no-sandbox --user-data-dir "$tmp" --extensions-dir "$dir" "$@"
               }
