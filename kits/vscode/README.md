@@ -174,11 +174,11 @@ $ code &
 
 On first launch the launcher writes default user settings to
 `~/.vscode-user/User/settings.json` (inside the sandbox) when that file does not
-exist: `chat.disableAIFeatures` hides the built-in Copilot UI and its sign-in
-prompt, and `workbench.startupEditor` skips the Welcome tab. The file is never
-overwritten afterwards. If a sandbox already has a `settings.json`, add those
-two settings to it, or delete the file and run `code &` again. To get Copilot
-back, set `chat.disableAIFeatures` to `false`.
+exist: `workbench.startupEditor` is set to `none` and
+`workbench.welcomePage.walkthroughs.openOnInstall` to `false`, so the Welcome tab
+does not open. The file is never overwritten afterwards. If a sandbox already
+has a `settings.json`, add those two settings to it, or delete the file and run
+`code &` again.
 
 **Extension marketplace is unavailable**
 

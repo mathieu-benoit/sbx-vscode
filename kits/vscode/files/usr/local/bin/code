@@ -22,21 +22,14 @@ fi
 export HOME="$HOME_DIR"
 
 # First run only: seed default settings so a fresh window does not open on the
-# Welcome / "Sign in to use GitHub Copilot" screen. The sandbox is for working
-# with the agent, so the built-in Copilot UI is hidden and the Welcome tab is
-# skipped. Nothing is overwritten once the file exists, so edit it freely.
+# Welcome tab. Nothing is overwritten once the file exists, so edit it freely.
 USER_DIR="$HOME_DIR/.vscode-user/User"
 if [ ! -e "$USER_DIR/settings.json" ]; then
   mkdir -p "$USER_DIR"
   cat > "$USER_DIR/settings.json" <<'JSON'
 {
-  "chat.disableAIFeatures": true,
   "workbench.startupEditor": "none",
-  "workbench.welcomePage.walkthroughs.openOnInstall": false,
-  "workbench.tips.enabled": false,
-  "telemetry.telemetryLevel": "off",
-  "update.mode": "none",
-  "extensions.autoUpdate": false
+  "workbench.welcomePage.walkthroughs.openOnInstall": false
 }
 JSON
 fi
