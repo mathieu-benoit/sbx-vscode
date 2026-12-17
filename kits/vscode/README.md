@@ -184,6 +184,23 @@ The launcher starts VS Code with `--skip-welcome`, which skips the first-run
 Welcome and sign-in onboarding. If you still see it, your sandbox is running an
 older copy of the kit: recreate it.
 
+**`net_error -202` errors in the startup log**
+
+The kit's startup log (`cat /var/log/sbx-kit-startup.log` in the sandbox)
+contains repeated lines like `ssl_client_socket_impl.cc: handshake failed ...
+net_error -202`. They are expected and harmless. `-202` is Chromium's
+`ERR_CERT_AUTHORITY_INVALID`. The errors come from requests to hosts the
+sandbox's network policy blocks: VS Code's telemetry and experimentation
+services (`mobile.events.data.microsoft.com`, `default.exp-tas.com`,
+`exp.*.githubcopilot.com`), its update check (`update.code.visualstudio.com`)
+and `redirector.gvt1.com`. The sandbox proxy answers those requests with a
+certificate from its own CA, which VS Code's Chromium network stack does not
+trust, so it logs a certificate error instead of the proxy's `403 Forbidden`.
+`sbx policy log <sandbox-name>` lists the same hosts as blocked.
+
+Requests to the hosts the kit allows are not affected: the marketplace and
+`*.vscode-cdn.net` are reached directly and work.
+
 **Extension marketplace is unavailable**
 
 The kit allows `marketplace.visualstudio.com` and its CDN hosts. If you're
