@@ -33,6 +33,14 @@ $ sbx settings set platform.allowExperimentalFeatures true
 $ sbx settings set feature.sandbox-display true
 ```
 
+To copy and paste text between the host and the VS Code window, also enable the
+clipboard settings:
+
+```console
+$ sbx settings set clipboard.textCopy true
+$ sbx settings set clipboard.textPaste true
+```
+
 ## Usage
 
 The kit is published, for `linux/amd64` and `linux/arm64`, as
@@ -91,7 +99,7 @@ CDN hosts.
 
 ## Try another VS Code version
 
-The published kit installs one release, `1.150.0`, which `provides` in
+The published kit installs one release, `1.151.0`, which `provides` in
 `vscode.yaml` states. To try another release locally, pass `CODE_VERSION` as a
 build arg when building the kit from source:
 
@@ -99,7 +107,7 @@ build arg when building the kit from source:
 $ docker buildx build -f kits/vscode/vscode.yaml --build-arg CODE_VERSION=1.149.0 kits/vscode
 ```
 
-Such an image still states `vscode@1.150.0` in `provides`, so use it to test,
+Such an image still states `vscode@1.151.0` in `provides`, so use it to test,
 not to publish.
 
 The default release is checked against a sha256 recorded in
@@ -169,6 +177,29 @@ the sandbox:
 ```console
 $ code &
 ```
+
+**The Welcome / "Sign in to use GitHub Copilot" screen appears**
+
+The launcher starts VS Code with `--skip-welcome`, which skips the first-run
+Welcome and sign-in onboarding. If you still see it, your sandbox is running an
+older copy of the kit: recreate it.
+
+**`net_error -202` errors in the startup log**
+
+The kit's startup log (`cat /var/log/sbx-kit-startup.log` in the sandbox)
+contains repeated lines like `ssl_client_socket_impl.cc: handshake failed ...
+net_error -202`. They are expected and harmless. `-202` is Chromium's
+`ERR_CERT_AUTHORITY_INVALID`. The errors come from requests to hosts the
+sandbox's network policy blocks: VS Code's telemetry and experimentation
+services (`mobile.events.data.microsoft.com`, `default.exp-tas.com`,
+`exp.*.githubcopilot.com`), its update check (`update.code.visualstudio.com`)
+and `redirector.gvt1.com`. The sandbox proxy answers those requests with a
+certificate from its own CA, which VS Code's Chromium network stack does not
+trust, so it logs a certificate error instead of the proxy's `403 Forbidden`.
+`sbx policy log <sandbox-name>` lists the same hosts as blocked.
+
+Requests to the hosts the kit allows are not affected: the marketplace and
+`*.vscode-cdn.net` are reached directly and work.
 
 **Extension marketplace is unavailable**
 

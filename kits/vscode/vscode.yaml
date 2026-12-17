@@ -10,7 +10,7 @@ version: "1.0.0"
 
 # The editor ships in the image (vscode.dockerfile); this is the release it pins.
 # Keep it in step with CODE_VERSION there.
-provides: ["vscode@1.150.0"]
+provides: ["vscode@1.151.0"]
 
 capabilities:
   # Asks the runtime for a display session. Optional so that a runtime that
