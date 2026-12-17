@@ -31,6 +31,12 @@ capabilities:
   - type: com.docker.sandbox/display@1
     optional: true
 
+  # VS Code runs as a background startup process, which does not count as a
+  # client session. Without this, the sandbox auto-stops shortly after the last
+  # session (the agent's terminal) ends, and the VS Code window closes with it.
+  # The sandbox then runs until it is stopped explicitly with `sbx stop`.
+  - type: com.docker.sandbox/long-running@1
+
   # Install phase only: the extension marketplace, reached while the install
   # hook below installs the requested extensions. The phase closes before the
   # workload starts, so nothing at runtime can reach the marketplace and the

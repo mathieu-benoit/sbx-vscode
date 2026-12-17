@@ -184,6 +184,18 @@ To smoke-test the editor, launch the mixin with `--display` as shown above.
 Confirm the VS Code window opens on the host, then save a file in the editor
 and check that it appears in the shared sandbox workspace.
 
+## The sandbox keeps running
+
+VS Code is a background process of the sandbox, which sbx does not count as a
+client session. The kit therefore declares `long-running@1`, so the sandbox does
+not auto-stop when the agent's terminal session ends, and the VS Code window
+stays open. Closing the window does not stop the sandbox either. Stop it when
+you are done:
+
+```console
+$ sbx stop <sandbox-name>
+```
+
 ## How the display surface works
 
 `--display` provisions a Wayland socket inside the microVM and connects it to
@@ -198,6 +210,14 @@ use different usernames at uid 1000 (e.g. `agent` in the standard
 `WORKSPACE_DIR` and `PATH` so the editor opens the mounted workspace.
 
 ## Troubleshooting
+
+**The VS Code window closes when the agent session ends**
+
+The sandbox auto-stopped when its last client session disconnected, which takes
+the window with it (`sbx daemon logs` shows `auto-stopped runtime after last
+session disconnected`). The kit declares `long-running@1` to prevent that, so
+this means the sandbox was created from an older copy of the kit: recreate it.
+`sbx ls` shows a sandbox that survives as `running (detached)`.
 
 **VS Code window doesn't appear**
 
