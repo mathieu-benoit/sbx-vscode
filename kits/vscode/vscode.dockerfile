@@ -41,10 +41,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 # Any other release has no pinned checksum, so the build asks that same API for
 # it. That still catches a corrupted or truncated download, but it trusts
 # Microsoft's endpoint for the expected value rather than a recorded one.
-ARG CODE_VERSION=1.150.0
-ARG CODE_SHA256_VERSION=1.150.0
-ARG CODE_SHA256_AMD64=62f0f3444fd6da00b5cbb5112e35c32d974913be7d19aa9c3b42eafc20dd706e
-ARG CODE_SHA256_ARM64=1993b01db5776d0bdfa79244ff74debd0328fa37ce0f99260bc58532a74825a3
+ARG CODE_VERSION=1.151.0
+ARG CODE_SHA256_VERSION=1.151.0
+ARG CODE_SHA256_AMD64=052130651145c4e2d1fb95b56af56712cdba64059d3fba89025f3feb8b08cfd4
+ARG CODE_SHA256_ARM64=60c4a8f639727b73e179e742841f3acb975606746a0f907fedb2c461753af607
 
 USER root
 
