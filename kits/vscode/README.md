@@ -33,6 +33,14 @@ $ sbx settings set platform.allowExperimentalFeatures true
 $ sbx settings set feature.sandbox-display true
 ```
 
+To copy and paste text between the host and the VS Code window, also enable the
+clipboard settings:
+
+```console
+$ sbx settings set clipboard.textCopy true
+$ sbx settings set clipboard.textPaste true
+```
+
 ## Usage
 
 The kit is published, for `linux/amd64` and `linux/arm64`, as
