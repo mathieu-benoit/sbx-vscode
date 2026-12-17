@@ -8,6 +8,18 @@ description: >-
 sourceUrl: https://github.com/mathieu-benoit/sbx-vscode
 version: "1.0.0"
 
+args:
+  # Resolved at create (no `buildArg`), so it works with the published image:
+  # `--kit-arg extensions=ms-python.python,ms-azuretools.vscode-docker`. A kit arg
+  # is one string, so the list is comma-separated. Each entry is a marketplace
+  # ID, `publisher.name`, optionally pinned as `publisher.name@1.2.3`.
+  extensions:
+    default: ""
+    pattern: '^$|^[A-Za-z0-9][A-Za-z0-9-]*\.[A-Za-z0-9][A-Za-z0-9._-]*(@[0-9A-Za-z][0-9A-Za-z.+-]*)?(,[A-Za-z0-9][A-Za-z0-9-]*\.[A-Za-z0-9][A-Za-z0-9._-]*(@[0-9A-Za-z][0-9A-Za-z.+-]*)?)*$'
+    description: >-
+      Comma-separated VS Code extensions to install when the sandbox is created,
+      as publisher.name or publisher.name@version. None by default.
+
 # The editor ships in the image (vscode.dockerfile); this is the release it pins.
 # Keep it in step with CODE_VERSION there.
 provides: ["vscode@1.151.0"]
@@ -19,18 +31,17 @@ capabilities:
   - type: com.docker.sandbox/display@1
     optional: true
 
-  # Runtime only: the extension marketplace and its CDNs. The install happens
-  # at image build (vscode.dockerfile), which no network-policy phase governs,
-  # so there is no install allow list.
+  # Install phase only: the extension marketplace, reached while the install
+  # hook below installs the requested extensions. The phase closes before the
+  # workload starts, so nothing at runtime can reach the marketplace and the
+  # people using the sandbox cannot install more extensions. Downloads are
+  # served per publisher, from <publisher>.gallery.vsassets.io and
+  # <publisher>.gallerycdn.vsassets.io; `*` matches one label, the publisher.
   - type: com.docker.sandbox/network-policy@1
     config:
-      runtime:
+      install:
         allow:
           - "marketplace.visualstudio.com"
-          - "*.vscode-cdn.net"
-          # Extension downloads are served per publisher, from
-          # <publisher>.gallery.vsassets.io and <publisher>.gallerycdn.vsassets.io.
-          # `*` matches one label, which is the publisher.
           - "*.gallery.vsassets.io"
           - "*.gallerycdn.vsassets.io"
 
@@ -45,6 +56,11 @@ capabilities:
         file you create or edit in the terminal is immediately visible in the
         editor, and vice versa.
 
+        Extensions are installed when the sandbox is created, from the kit's
+        `extensions` argument, and cannot be installed afterwards: the
+        marketplace is not reachable from the running sandbox. To change the
+        set, the sandbox has to be recreated.
+
         If the user closes the VS Code window and wants to reopen it, run
         `code &` from any terminal inside the sandbox.
 
@@ -58,10 +74,52 @@ capabilities:
     config: *agent-context
 
   # VS Code, its libraries and the launcher ship in the image
-  # (vscode.dockerfile), so there is no install hook. Only what has to happen
-  # at every boot is declared here.
+  # (vscode.dockerfile). The install hook adds only the extensions the user
+  # asked for, once, at create. The startup hook runs at every boot.
   - type: com.docker.sandbox/lifecycle@1
     config:
+      install:
+        # Installs into a root-owned directory that the launcher passes to VS
+        # Code as its extensions directory, so the agent user can read the
+        # extensions but not add, remove or update any. The list is one argv
+        # element ($1), so its value cannot be read as shell syntax, and the
+        # `pattern` of the arg bounds what it may contain. A failed install
+        # fails the hook, and so the sandbox creation.
+        - command:
+            - sh
+            - -c
+            - |
+              set -eu
+              dir=/usr/local/share/vscode-extensions
+              mkdir -p "$dir"
+              chmod 0755 "$dir"
+              list=$1
+              [ -n "$list" ] || exit 0
+              tmp=$(mktemp -d)
+              trap 'rm -rf "$tmp"' EXIT
+              code() {
+                /usr/share/code/bin/code --no-sandbox --user-data-dir "$tmp" --extensions-dir "$dir" "$@"
+              }
+              set -f
+              IFS=,
+              for ext in $list; do
+                echo "vscode: installing $ext"
+                code --install-extension "$ext"
+              done
+              unset IFS
+              installed=$(code --list-extensions)
+              IFS=,
+              for ext in $list; do
+                id=${ext%%@*}
+                if ! echo "$installed" | grep -qixF "$id"; then
+                  echo "vscode: $id was not installed" >&2
+                  exit 1
+                fi
+              done
+            - vscode-extensions
+            - "${{ kit.args.extensions }}"
+          user: "0"
+          description: Install the requested VS Code extensions.
       startup:
         # Runs as root and drops to uid 1000 with setpriv before exec'ing VS
         # Code, which keeps the kit portable across base templates that use

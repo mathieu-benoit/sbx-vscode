@@ -82,6 +82,53 @@ You can use any agent that accepts `--kit`:
 $ sbx run shell --display --kit ghcr.io/mathieu-benoit/sbx-vscode:latest ~/my-project
 ```
 
+## Install extensions
+
+The `extensions` kit arg lists the VS Code extensions to install when the
+sandbox is created. A kit arg is a single string, so the list is comma-separated.
+Each entry is a marketplace ID, `publisher.name`, optionally pinned with
+`@version`. It works with the published image:
+
+```console
+$ sbx run claude --display \
+    --kit ghcr.io/mathieu-benoit/sbx-vscode:latest \
+    --kit-arg extensions=ms-python.python,esbenp.prettier-vscode@12.4.0 \
+    ~/my-project
+```
+
+`--kit-args-file <file>` takes the same `name=value` from a file, for a long list.
+The value is checked against a pattern when the kit is loaded, so anything that is
+not a comma-separated list of `publisher.name[@version]` is refused before the
+sandbox is created. With no value, no extension is installed.
+
+How it behaves:
+
+- **Install time only.** The marketplace hosts (`marketplace.visualstudio.com`,
+  `*.gallery.vsassets.io`, `*.gallerycdn.vsassets.io`) are on the kit's
+  install-phase allow-list, which is open while the install hook runs and closed
+  before the sandbox starts. The kit allows no network access at runtime, so
+  nobody using the sandbox can install an extension from the marketplace.
+- **Read-only for the sandbox user.** Extensions go into
+  `/usr/local/share/vscode-extensions`, owned by root, and the launcher passes
+  that directory to VS Code. The agent user can read it, but not add, remove or
+  update an extension, even if the network were open.
+- **The extensions' own dependencies come along.** Installing
+  `ms-azuretools.vscode-docker` also installs `ms-azuretools.vscode-containers`.
+- **A bad entry fails the sandbox creation.** If an extension can't be installed
+  (a typo, an extension that doesn't exist, an unreachable marketplace), the
+  install hook fails and so does `sbx run`/`sbx create`, instead of leaving an
+  editor that silently lacks an extension.
+- **To change the set, recreate the sandbox.** The install hook runs once per
+  sandbox.
+- **Unpinned means latest at create time.** Two sandboxes created on different
+  days can get different versions. Pin with `@version` to get the same one.
+- **Extensions that download tools when they first run** (Go, C#, Rust and some
+  Python tooling fetch binaries on activation) install but can't fetch them,
+  because the network is closed at runtime.
+
+An organizational policy can override this: see
+[Extensions don't install](#troubleshooting).
+
 ## What is in the image
 
 VS Code and the Electron libraries it needs are installed when the kit image is
@@ -92,10 +139,10 @@ downloads the release `.deb`, checks it against a pinned sha256 and installs it
 with apt so its dependencies are resolved. It then ships only the files the new
 packages own, plus the launcher, `/usr/local/bin/code`
 ([`files/usr/local/bin/code`](files/usr/local/bin/code)). A new sandbox
-therefore starts with nothing to download or install, and the kit needs no
-install-phase network access. The Microsoft apt repository is not registered in
-the sandbox. At runtime the kit allows only the extension marketplace and its
-CDN hosts.
+therefore starts with VS Code already in place. The Microsoft apt repository is
+not registered in the sandbox. The only thing installed at create time is the
+extensions you ask for (see [Install extensions](#install-extensions)), and the
+kit allows no network access at runtime.
 
 ## Try another VS Code version
 
@@ -198,26 +245,29 @@ certificate from its own CA, which VS Code's Chromium network stack does not
 trust, so it logs a certificate error instead of the proxy's `403 Forbidden`.
 `sbx policy log <sandbox-name>` lists the same hosts as blocked.
 
-Requests to the hosts the kit allows are not affected: the marketplace and
-`*.vscode-cdn.net` are reached directly and work.
+**Extensions don't install, or I can't install one from the editor**
 
-**Extension marketplace is unavailable**
+Extensions are installed once, when the sandbox is created, from the
+`extensions` kit arg, and the editor can't install more: the marketplace is
+closed at runtime and the extensions directory is read-only for the sandbox user.
+This is by design. To add an extension, recreate the sandbox with it in the
+list.
 
-The kit allows `marketplace.visualstudio.com`, `*.vscode-cdn.net` and the
-per-publisher download hosts `*.gallery.vsassets.io` and
-`*.gallerycdn.vsassets.io`. If you're seeing marketplace errors, list what was
-blocked:
+If the sandbox creation fails during the install, the output names the extension
+that failed. Check that its ID is `publisher.name` exactly as the marketplace
+shows it, then list what was blocked:
 
 ```console
 $ sbx policy log <sandbox-name>
 ```
 
-If the blocked hosts are ones the kit allows, an organizational policy is
-governing the sandbox's network. Under one, the rules a kit declares are listed
-but inactive (`sbx policy ls --include-inactive`), and only the organization's
-rules apply. Ask the organization's admin to add those four hosts to its
-policy.
+The install-phase hosts are `marketplace.visualstudio.com`,
+`*.gallery.vsassets.io` and `*.gallerycdn.vsassets.io`. If those are blocked, an
+organizational policy may be governing the sandbox's network. Under one, the
+rules a kit declares can be listed but inactive
+(`sbx policy ls --include-inactive`), and only the organization's rules apply.
+Ask the organization's admin to add those hosts to its policy.
 
-Telemetry and experimentation hosts (`mobile.events.data.microsoft.com`,
-`default.exp-tas.com`, `*.githubcopilot.com` telemetry, `redirector.gvt1.com`)
-are not allowed by the kit; blocked requests to them are expected and harmless.
+Hosts the install log reports as blocked and that are not in that list (OCSP and
+CRL certificate-revocation hosts, `main.vscode-cdn.net`, telemetry) are not
+allowed by the kit, and the extension install does not need them.
