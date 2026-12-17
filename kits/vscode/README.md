@@ -99,7 +99,7 @@ CDN hosts.
 
 ## Try another VS Code version
 
-The published kit installs one release, `1.150.0`, which `provides` in
+The published kit installs one release, `1.151.0`, which `provides` in
 `vscode.yaml` states. To try another release locally, pass `CODE_VERSION` as a
 build arg when building the kit from source:
 
@@ -107,7 +107,7 @@ build arg when building the kit from source:
 $ docker buildx build -f kits/vscode/vscode.yaml --build-arg CODE_VERSION=1.149.0 kits/vscode
 ```
 
-Such an image still states `vscode@1.150.0` in `provides`, so use it to test,
+Such an image still states `vscode@1.151.0` in `provides`, so use it to test,
 not to publish.
 
 The default release is checked against a sha256 recorded in
